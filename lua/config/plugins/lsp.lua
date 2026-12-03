@@ -71,13 +71,19 @@ return {
         end, '[S]how diagnostic under cursor')
       end
 
-      -- Individual configs
-      local orig_on_attach = vim.lsp.config.pyright.on_attach
-      vim.lsp.config('pyright', {
-        on_attach = function(client, bufnr)
+      -- Run nvim-lspconfig's on_attach of server `name`, then the common one
+      local function extend_on_attach(name, extra)
+        local orig_on_attach = vim.lsp.config[name].on_attach
+        return function(client, bufnr)
           if orig_on_attach then orig_on_attach(client, bufnr) end
           on_attach(client, bufnr)
-        end,
+          if extra then extra(client, bufnr) end
+        end
+      end
+
+      -- Individual configs
+      vim.lsp.config('pyright', {
+        on_attach = extend_on_attach('pyright'),
         settings = {
           pyright = { disableOrganizeImports = true },
         },
@@ -99,6 +105,18 @@ return {
         })
       end
 
+      -- C/C++: clangd needs the project's compile_commands.json (include
+      -- paths, defines). It looks for it in every parent directory of the
+      -- file and in their `build/` subdirectories.
+      vim.lsp.config('clangd', {
+        on_attach = extend_on_attach('clangd', function(_, bufnr)
+          vim.keymap.set('n', 'grh', '<Cmd>LspClangdSwitchSourceHeader<CR>', {
+            buffer = bufnr,
+            desc = 'Switch source/[h]eader',
+          })
+        end),
+      })
+
       vim.api.nvim_create_autocmd('LspAttach', {
         group = vim.api.nvim_create_augroup('lsp_attach_disable_ruff_hover', { clear = true }),
         callback = function(args)
@@ -117,6 +135,7 @@ return {
       -- [[ Enable servers ]]
       vim.lsp.enable({ 'pyright', 'ruff', 'jsonls' })
       vim.lsp.enable('lua_ls')
+      vim.lsp.enable('clangd')
     end,
   }
 }
@@ -129,4 +148,6 @@ return {
 --  * gra: code actions (e.g., disable certain diagnostics)
 --  * grt: go to type definition
 --  * grd: go to definition
+--  * grh: switch between C/C++ source and header (clangd)
+--  * CTRL-]: also uses the LSP (via 'tagfunc') when a server is attached
 --  * CTRL-S: signature help (insert mode)
