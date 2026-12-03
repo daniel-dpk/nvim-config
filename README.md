@@ -84,6 +84,12 @@ On Linux (examples for Ubuntu):
   In contrast to `pip`, `pipx` will install lightweight virtual environments
   for command line tools and make them available in `~/.local/bin`. This makes
   those tools independent of any local Python setup and globally available.
+* C/C++ LSP (`clangd`): on Linux, `pipx install clangd` (recent release) or
+  `sudo apt install clangd`. On macOS, the Xcode Command Line Tools include
+  it (`xcode-select --install`). clangd needs the project's
+  `compile_commands.json` (CMake: `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`) and
+  looks for it in the file's parent directories and their `build/`
+  subdirectories.
 
 
 ## Install this config
